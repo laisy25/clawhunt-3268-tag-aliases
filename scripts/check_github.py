@@ -32,6 +32,19 @@ def git(*args: str) -> str:
     ).stdout.strip()
 
 
+def local_diffstat() -> str:
+    """本地 diff 统计（排除本证据文件自身）：这样反复生成证据不会改变统计口径。"""
+
+    return git(
+        "diff",
+        "--shortstat",
+        "main...HEAD",
+        "--",
+        ".",
+        ":(exclude)evidence/github.txt",
+    )
+
+
 def main() -> None:
     # trust_env=False：本机若有代理环境变量，不能让它接管对 GitHub 的请求
     client = httpx.Client(timeout=30.0, trust_env=False, follow_redirects=True)
@@ -50,8 +63,9 @@ def main() -> None:
         f"仓库（public）   : {REPO_URL}",
         f"PR               : {PR_URL}",
         f"base <- head     : main <- {BRANCH}",
-        f"diff             : {pr_json.get('changed_files')} files changed, "
-        f"{pr_json.get('additions')} insertions(+), {pr_json.get('deletions')} deletions(-)",
+        f"diff（本地，排除本证据文件）: {local_diffstat()}",
+        f"diff（PR API 全量）        : {pr_json.get('changed_files')} files, "
+        f"+{pr_json.get('additions')} / -{pr_json.get('deletions')}",
         "commits          : " + git("log", "--oneline", "--reverse", "main..HEAD"),
         "",
         "匿名可访问性核验（trust_env=False，不带任何 token）：",
