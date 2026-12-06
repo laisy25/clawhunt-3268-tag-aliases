@@ -64,8 +64,6 @@ def main() -> None:
         f"PR               : {PR_URL}",
         f"base <- head     : main <- {BRANCH}",
         f"diff（本地，排除本证据文件）: {local_diffstat()}",
-        f"diff（PR API 全量）        : {pr_json.get('changed_files')} files, "
-        f"+{pr_json.get('additions')} / -{pr_json.get('deletions')}",
         "commits          : " + git("log", "--oneline", "--reverse", "main..HEAD"),
         "",
         "匿名可访问性核验（trust_env=False，不带任何 token）：",
