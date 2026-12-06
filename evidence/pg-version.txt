@@ -1,0 +1,12 @@
+PostgreSQL 实例信息（本机真实实例，测试与演示都跑在这个库上）
+
+version        : PostgreSQL 16.9, compiled by Visual C++ build 1943, 64-bit
+server_encoding: UTF8
+lc_collate     : C
+lc_ctype       : C
+locale_provider: c
+database       : taxonomy3268_test
+user           : postgres
+
+说明：本单的别名唯一性与归一匹配都不依赖 pg_trgm；
+ctype=C 的实例上 pg_trgm 不产出汉字 trigram，所以没有引入该扩展。
