@@ -1,0 +1,16 @@
+仓库与 PR 证据（scripts/check_github.py 实跑生成，匿名免 token）
+
+仓库（public）   : https://github.com/laisy25/clawhunt-3268-tag-aliases
+PR               : https://github.com/laisy25/clawhunt-3268-tag-aliases/pull/1
+base <- head     : main <- feat/3268-tag-aliases
+diff             : 36 files changed, 4713 insertions(+), 0 deletions(-)
+commits          : ee0d41c feat(taxonomy): 标签别名覆盖式维护与 normalize 归一 (S2-TAX-012)
+
+匿名可访问性核验（trust_env=False，不带任何 token）：
+  GET api.github.com/repos/laisy25/clawhunt-3268-tag-aliases -> 200, private=False
+  GET .../pulls/1 -> 200, state=open, additions=4713, changed_files=36
+  GET raw README.md (feat/3268-tag-aliases) -> 200, 5487 chars
+
+核验时间（UTC）: 2026-12-06T04:30:36Z
+
+本地复跑：TAXONOMY_TEST_PG_PORT=55832 python -m pytest -> 58 passed

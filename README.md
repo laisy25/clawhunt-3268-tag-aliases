@@ -45,6 +45,7 @@ tests/                   58 条用例（真库 + 真迁移 + 真并发）
 scripts/
   http_demo.py           真实 HTTP 往返 → evidence/live-run.txt
   collect_evidence.py    pytest 全量输出、PG 版本、真实 DDL → evidence/
+  check_github.py        仓库与 PR 匿名可访问性核验 → evidence/github.txt
 docs/design.md           一致性方案、锁顺序、归一规则、错误码
 evidence/                tests.txt / live-run.txt / pg-version.txt / pg-ddl.sql
 ```
@@ -141,3 +142,9 @@ pg_trgm 模糊相似度、前端页面。标签本身的完整 CRUD（改状态�
 | `evidence/live-run.txt` | 真实 uvicorn:8018 上的 18 步 HTTP 往返（含 409 / 422 / 200） |
 | `evidence/pg-version.txt` | 本机 PostgreSQL 16.9、编码、locale（C，故未用 pg_trgm） |
 | `evidence/pg-ddl.sql` | 四张表的列、约束、索引（从真实库读出） |
+| `evidence/github.txt` | 仓库与 PR 地址、diff 统计、匿名免 token 可访问性核验结果 |
+
+## 九、仓库与 PR
+
+- 仓库（public）：<https://github.com/laisy25/clawhunt-3268-tag-aliases>
+- PR：<https://github.com/laisy25/clawhunt-3268-tag-aliases/pull/1>（`main ← feat/3268-tag-aliases`，36 个文件 / +4713 行）
