@@ -1,0 +1,93 @@
+0) 健康检查
+  GET http://127.0.0.1:8018/healthz -> 200
+  response: {"status": "ok", "database": "ok"}
+
+1) 建字典「空间资源」
+  POST http://127.0.0.1:8018/api/taxonomy/dictionaries -> 201
+  request: {"code":"SPACE","name":"空间资源"}
+  response: {"id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "code": "SPACE", "name": "空间资源", "aliases_version": 0}
+
+2) 建字典「政策服务」
+  POST http://127.0.0.1:8018/api/taxonomy/dictionaries -> 201
+  request: {"code":"POLICY","name":"政策服务"}
+  response: {"id": "ea36642a-184d-4de5-adbe-bea8b6fa818d", "code": "POLICY", "name": "政策服务", "aliases_version": 0}
+
+3) 建标签「场地租赁」
+  POST http://127.0.0.1:8018/api/taxonomy/tags -> 201
+  request: {"dictionary_id":"9f2bd011-0603-4da8-bcfb-74d036457c99","name":"场地租赁"}
+  response: {"id": "b57a0c58-496a-4f26-803b-0a569272f3c5", "dictionary_id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "name": "场地租赁", "status": "active", "aliases": [], "updated_at": "2026-12-06T04:23:45.702758Z"}
+
+4) 建标签「政策申报」
+  POST http://127.0.0.1:8018/api/taxonomy/tags -> 201
+  request: {"dictionary_id":"9f2bd011-0603-4da8-bcfb-74d036457c99","name":"政策申报"}
+  response: {"id": "7046d140-203a-4364-8a68-5920008faa53", "dictionary_id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "name": "政策申报", "status": "active", "aliases": [], "updated_at": "2026-12-06T04:23:45.719392Z"}
+
+5) 建标签「补贴申请」（另一个字典）
+  POST http://127.0.0.1:8018/api/taxonomy/tags -> 201
+  request: {"dictionary_id":"ea36642a-184d-4de5-adbe-bea8b6fa818d","name":"补贴申请"}
+  response: {"id": "66dbff62-90aa-40b6-a982-5b2335835ed0", "dictionary_id": "ea36642a-184d-4de5-adbe-bea8b6fa818d", "name": "补贴申请", "status": "active", "aliases": [], "updated_at": "2026-12-06T04:23:45.724369Z"}
+
+6) PUT 别名：场地租赁 ← 场地出租 / 会议室租赁
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/b57a0c58-496a-4f26-803b-0a569272f3c5/aliases -> 200
+  request: {"aliases":["场地出租","会议室租赁"]}
+  response: {"tag_id": "b57a0c58-496a-4f26-803b-0a569272f3c5", "dictionary_id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "aliases": ["场地出租", "会议室租赁"], "alias_count": 2, "aliases_version": 1, "updated_at": "2026-12-06T04:23:45.734777Z"}
+
+7) 验收①：给「场地租赁」加别名「政策申报」（撞别的标签名）→ 期望 409
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/b57a0c58-496a-4f26-803b-0a569272f3c5/aliases -> 409
+  request: {"aliases":["场地出租","政策申报"]}
+  response: {"error": {"code": "alias_conflict", "message": "别名与本字典内其他标签的名称或别名重复", "details": {"conflicts": [{"alias": "政策申报", "conflict_kind": "name", "conflict_tag_id": "7046d140-203a-4364-8a68-5920008faa53", "conflict_tag_name": "政策申报"}]}}}
+
+8) 验收①：加别名「补贴申请」但那是别的字典的标签 → 期望 200（字典内独立）
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/b57a0c58-496a-4f26-803b-0a569272f3c5/aliases -> 200
+  request: {"aliases":["场地出租","会议室租赁","补贴申请"]}
+  response: {"tag_id": "b57a0c58-496a-4f26-803b-0a569272f3c5", "dictionary_id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "aliases": ["场地出租", "会议室租赁", "补贴申请"], "alias_count": 3, "aliases_version": 2, "updated_at": "2026-12-06T04:23:45.761031Z"}
+
+9) 验收②：normalize("场地出租") → 期望 matched=true、name=场地租赁
+  POST http://127.0.0.1:8018/api/taxonomy/normalize -> 200
+  request: {"dictionary_id":"9f2bd011-0603-4da8-bcfb-74d036457c99","text":"场地出租"}
+  response: {"matched": true, "tag": {"tag_id": "b57a0c58-496a-4f26-803b-0a569272f3c5", "name": "场地租赁", "matched_term": "场地出租", "match_kind": "alias"}, "input_text": "场地出租"}
+
+10) 验收②：normalize("客户想找 会议室租赁 两周") → 期望走包含匹配
+  POST http://127.0.0.1:8018/api/taxonomy/normalize -> 200
+  request: {"dictionary_id":"9f2bd011-0603-4da8-bcfb-74d036457c99","text":"客户想找 会议室租赁 两周"}
+  response: {"matched": true, "tag": {"tag_id": "b57a0c58-496a-4f26-803b-0a569272f3c5", "name": "场地租赁", "matched_term": "会议室租赁", "match_kind": "substring"}, "input_text": "客户想找 会议室租赁 两周"}
+
+11) 验收②：normalize("食堂承包") → 期望 matched=false
+  POST http://127.0.0.1:8018/api/taxonomy/normalize -> 200
+  request: {"dictionary_id":"9f2bd011-0603-4da8-bcfb-74d036457c99","text":"食堂承包"}
+  response: {"matched": false, "tag": null, "input_text": "食堂承包"}
+
+12) 验收③：一次提交 16 个别名 → 期望 422 too_many_aliases
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/b57a0c58-496a-4f26-803b-0a569272f3c5/aliases -> 422
+  request: {"aliases":["别称0","别称1","别称2","别称3","别称4","别称5","别称6","别称7","别称8","别称9","别称10","别称11","别称12","别称13","别称14","别称15"]}
+  response: {"error": {"code": "too_many_aliases", "message": "同一标签最多 15 个别名", "details": {"max_aliases": 15, "received": 16}}}
+
+13) 边界：单个 21 字别名 → 期望 422 alias_too_long
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/b57a0c58-496a-4f26-803b-0a569272f3c5/aliases -> 422
+  request: {"aliases":["场场场场场场场场场场场场场场场场场场场场场"]}
+  response: {"error": {"code": "alias_too_long", "message": "第 1 个别名超过 20 字", "details": {"index": 0, "alias": "场场场场场场场场场场场场场场场场场场场场场", "max_length": 20, "length": 21}}}
+
+14) 覆盖式更新：只留「场地短租」→ 期望旧别名全部消失
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/b57a0c58-496a-4f26-803b-0a569272f3c5/aliases -> 200
+  request: {"aliases":["场地短租"]}
+  response: {"tag_id": "b57a0c58-496a-4f26-803b-0a569272f3c5", "dictionary_id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "aliases": ["场地短租"], "alias_count": 1, "aliases_version": 3, "updated_at": "2026-12-06T04:23:45.791309Z"}
+
+15) 归一：旧别名「场地出租」→ 期望 matched=false（别名已被覆盖删除）
+  POST http://127.0.0.1:8018/api/taxonomy/normalize -> 200
+  request: {"dictionary_id":"9f2bd011-0603-4da8-bcfb-74d036457c99","text":"场地出租"}
+  response: {"matched": false, "tag": null, "input_text": "场地出租"}
+
+16) 释放后的别名可以给别的标签：政策申报 ← 场地出租 → 期望 200
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/7046d140-203a-4364-8a68-5920008faa53/aliases -> 200
+  request: {"aliases":["场地出租"]}
+  response: {"tag_id": "7046d140-203a-4364-8a68-5920008faa53", "dictionary_id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "aliases": ["场地出租"], "alias_count": 1, "aliases_version": 4, "updated_at": "2026-12-06T04:23:45.805819Z"}
+
+17) 搜索命中别名：q=场地出租 → 期望返回政策申报
+  GET http://127.0.0.1:8018/api/taxonomy/tags?dictionary_id=9f2bd011-0603-4da8-bcfb-74d036457c99&q=%E5%9C%BA%E5%9C%B0%E5%87%BA%E7%A7%9F -> 200
+  response: [{"id": "7046d140-203a-4364-8a68-5920008faa53", "dictionary_id": "9f2bd011-0603-4da8-bcfb-74d036457c99", "name": "政策申报", "status": "active", "aliases": ["场地出租"], "updated_at": "2026-12-06T04:23:45.805819Z"}]
+
+18) 同一别名在另一个字典仍然可用：补贴申请 ← 场地出租 → 期望 200
+  PUT http://127.0.0.1:8018/api/taxonomy/tags/66dbff62-90aa-40b6-a982-5b2335835ed0/aliases -> 200
+  request: {"aliases":["场地出租"]}
+  response: {"tag_id": "66dbff62-90aa-40b6-a982-5b2335835ed0", "dictionary_id": "ea36642a-184d-4de5-adbe-bea8b6fa818d", "aliases": ["场地出租"], "alias_count": 1, "aliases_version": 1, "updated_at": "2026-12-06T04:23:45.823036Z"}
+
