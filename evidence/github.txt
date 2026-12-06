@@ -8,12 +8,13 @@ commits          : ee0d41c feat(taxonomy): 标签别名覆盖式维护与 normal
 0d779e8 docs: 增加仓库/PR 匿名可访问性核验证据与 README 仓库章节
 99d65c4 docs(evidence): diff 统计口径与 PR 全量分开，反复生成不变
 d4feb1c docs(evidence): PR 数字只留本地稳定口径，避免证据文件反复漂移
+3822333 docs(evidence): 刷新仓库与 PR 核验结果
 
 匿名可访问性核验（trust_env=False，不带任何 token）：
   GET api.github.com/repos/laisy25/clawhunt-3268-tag-aliases -> 200, private=False
-  GET .../pulls/1 -> 200, state=open, additions=4830, changed_files=38
+  GET .../pulls/1 -> 200, state=open, additions=4828, changed_files=38
   GET raw README.md (feat/3268-tag-aliases) -> 200, 5487 chars
 
-核验时间（UTC）: 2026-12-06T04:32:09Z
+核验时间（UTC）: 2026-12-06T04:32:17Z
 
 本地复跑：TAXONOMY_TEST_PG_PORT=55832 python -m pytest -> 58 passed
